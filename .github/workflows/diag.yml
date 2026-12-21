@@ -31,6 +31,8 @@ jobs:
           print("IG du secret = @homeds.ch (17841414512655617):", IG=="17841414512655617")
           r=get(PG, fields="instagram_business_account")
           print("page -> compte IG lie = IG du secret:", r.get("instagram_business_account",{}).get("id")==IG, "| erreur:", r.get("error",{}).get("message"))
+          r=get(IG+"/content_publishing_limit", fields="config,quota_usage")
+          print("droit de publier (quota):", r.get("data") or ("ERREUR "+str(r.get("error",{}).get("message"))))
           r=get(IG, fields="username")
           print("lecture compte IG:", r.get("username") or ("ERREUR "+str(r.get("error",{}).get("message"))))
           PY
