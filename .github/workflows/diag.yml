@@ -7,6 +7,7 @@ jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Verifier le jeton (aucun secret affiche)
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
@@ -33,6 +34,13 @@ jobs:
           print("page -> compte IG lie = IG du secret:", r.get("instagram_business_account",{}).get("id")==IG, "| erreur:", r.get("error",{}).get("message"))
           r=get(IG+"/content_publishing_limit", fields="config,quota_usage")
           print("droit de publier (quota):", r.get("data") or ("ERREUR "+str(r.get("error",{}).get("message"))))
+          # Test de creation d'un conteneur NON publie (aucune publication, expire seul en 24 h)
+          img=[x for x in json.load(open("schedule.json")) if isinstance(x,dict) and x.get("date")=="2026-12-22"][0]["images"][0]
+          try:
+              rq=urllib.request.Request("https://graph.facebook.com/v21.0/"+IG+"/media", data=urllib.parse.urlencode({"image_url":img,"is_carousel_item":"true","access_token":T}).encode())
+              print("test conteneur non publie:", "OK" if json.load(urllib.request.urlopen(rq)).get("id") else "pas d'id")
+          except urllib.error.HTTPError as e:
+              print("test conteneur non publie: ERREUR", json.loads(e.read().decode()).get("error",{}).get("message"))
           r=get(IG, fields="username")
           print("lecture compte IG:", r.get("username") or ("ERREUR "+str(r.get("error",{}).get("message"))))
           PY
