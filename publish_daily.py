@@ -62,12 +62,22 @@ todays = [p for p in posts if isinstance(p, dict) and p.get("date") == today]
 if not todays:
     print("Aucun post prevu pour", today); raise SystemExit(0)
 p = todays[0]; imgs = p["images"]; cap = p["caption"]
-print(f"Jour {p.get('jour','?')} - {len(imgs)} image(s) - {today}")
+# Champ optionnel "plateformes" (ex. ["ig"]) : limite l'entree a ces canaux (republication Instagram
+# seule d'un post deja sorti sur Facebook/LinkedIn, sans doublon). Absent = les 3 canaux, comme avant.
+CANAUX = ("ig", "fb", "li")
+plateformes = p.get("plateformes")
+if plateformes is None:
+    plateformes = list(CANAUX)
+elif not isinstance(plateformes, list) or not plateformes or any(c not in CANAUX for c in plateformes):
+    raise SystemExit(f"Entree du {today} : champ plateformes invalide {plateformes!r} (attendu une liste parmi {CANAUX}).")
+print(f"Jour {p.get('jour','?')} - {len(imgs)} image(s) - {today} - canaux: {', '.join(plateformes)}")
 
 errors = []
 
 # ---------- INSTAGRAM ----------
-if not (TOKEN and IG_ID):
+if "ig" not in plateformes:
+    print("IG: hors des plateformes de cette entree, saute.")
+elif not (TOKEN and IG_ID):
     print("IG: IG_TOKEN/IG_USER_ID absents, canal Instagram ignore.")
 elif state.get("ig") == today:
     print("IG: deja publie aujourd'hui, saute.")
@@ -102,7 +112,9 @@ else:
             else: state["ig"] = today; print("IG publie:", r)
 
 # ---------- FACEBOOK ----------
-if not (TOKEN and FB_PAGE):
+if "fb" not in plateformes:
+    print("FB: hors des plateformes de cette entree, saute.")
+elif not (TOKEN and FB_PAGE):
     print("FB: IG_TOKEN/FB_PAGE_ID absents, canal Facebook ignore.")
 elif state.get("fb") == today:
     print("FB: deja publie aujourd'hui, saute.")
@@ -156,7 +168,9 @@ def li_upload_image(url):
     urllib.request.urlopen(put)
     return img_urn
 
-if not (LI_TOKEN and LI_ORG):
+if "li" not in plateformes:
+    print("LI: hors des plateformes de cette entree, saute.")
+elif not (LI_TOKEN and LI_ORG):
     print("LI: LI_TOKEN/LI_ORG_ID absents, canal LinkedIn ignore.")
 elif today < LI_START and today not in LI_AUTO_DATES:
     print(f"LI: avant {LI_START}, les posts sont deja programmes a la main sur la Page, saute.")
@@ -190,4 +204,4 @@ else:
 json.dump(state, open("last.json", "w"))
 if errors:
     raise SystemExit("Echecs: " + " | ".join(errors))
-print("OK - IG + FB + LI a jour pour", today)
+print("OK -", " + ".join(c.upper() for c in plateformes), "a jour pour", today)
