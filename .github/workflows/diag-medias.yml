@@ -1,6 +1,8 @@
 name: Diagnostic liste medias Instagram (lecture seule)
 on:
   workflow_dispatch:
+  push:
+    paths: ['.github/workflows/diag-medias.yml']
 permissions:
   contents: read
 jobs:
